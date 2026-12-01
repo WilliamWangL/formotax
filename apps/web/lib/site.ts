@@ -37,10 +37,13 @@ export const footerNav = [
   {
     title: 'Forms',
     links: [
-      { href: '/tax-forms/w-9', label: 'W-9 generator' },
-      { href: '/tax-forms/w-4', label: 'W-4 generator' },
-      { href: '/tax-forms/w-8ben', label: 'W-8BEN generator' },
-      { href: '/tax-forms/w-8ben-e', label: 'W-8BEN-E generator' },
+      // Point at each form's canonical landing URL. /tax-forms/:slug still
+      // resolves but canonicalises to these keyword routes, so linking the
+      // duplicate would only split the signal.
+      { href: '/w9-form-generator', label: 'W-9 generator' },
+      { href: '/w4-form-generator', label: 'W-4 generator' },
+      { href: '/w8ben-form-generator', label: 'W-8BEN generator' },
+      { href: '/w8ben-e-form-generator', label: 'W-8BEN-E generator' },
     ],
   },
   {
