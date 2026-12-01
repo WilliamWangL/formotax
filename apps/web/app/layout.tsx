@@ -11,9 +11,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const organizationJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    // A stable @id lets page-level WebPage/Service nodes reference this entity
+    // instead of repeating an anonymous copy, which keeps the JSON-LD one graph.
+    '@id': `${siteConfig.url}/#organization`,
     name: siteConfig.legalName,
     alternateName: siteConfig.name,
     url: siteConfig.url,
+    description: siteConfig.description,
     // Raster logo (>=112px) is what Google's logo guidelines expect.
     logo: `${siteConfig.url}/og/apple-touch-icon.png`,
     email: siteConfig.email,
@@ -31,9 +35,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const websiteJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': `${siteConfig.url}/#website`,
     name: siteConfig.name,
     url: siteConfig.url,
     inLanguage: 'en-US',
+    publisher: { '@id': `${siteConfig.url}/#organization` },
     // No SearchAction: the site has no on-site search endpoint, and declaring a
     // bogus target only produces invalid sitelinks-searchbox markup.
   };

@@ -314,7 +314,7 @@ export const W8BEN_FORM: FormDefinition = {
   seo: {
     title: 'Free W-8BEN Generator | Fill W-8BEN PDF',
     description:
-      'Create IRS Form W-8BEN online for non-U.S. individuals. Enter your identification, treaty benefits and signature, then download the official PDF for your payer.',
+      'Create IRS Form W-8BEN online for non-U.S. individuals. Enter your identification and treaty benefits, then download the official PDF.',
     h1: 'Free W-8BEN Form Generator',
     keywords: [
       'W-8BEN form generator',

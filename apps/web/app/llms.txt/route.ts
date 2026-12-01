@@ -69,6 +69,9 @@ export function GET() {
   return new Response(lines.join('\n'), {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
+      // Same CORS contract as /llms-full.txt and the /api/ai/forms endpoints so
+      // browser-side agents can fetch the index as well.
+      'Access-Control-Allow-Origin': '*',
       'Cache-Control': 'public, max-age=3600, s-maxage=86400',
     },
   });

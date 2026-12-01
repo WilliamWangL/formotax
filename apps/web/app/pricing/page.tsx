@@ -6,7 +6,7 @@ import { downloadOffer, siteConfig } from '@/lib/site';
 export const metadata = buildMetadata({
   title: 'Pricing: fill tax forms free, $1 per download',
   description:
-    'Filling, validating and previewing IRS Form W-9, W-4, W-8BEN and W-8BEN-E is free. Pay $1 only when you download the completed PDF, and re-download it free for 24 hours.',
+    'Filling and previewing IRS Forms W-9, W-4, W-8BEN and W-8BEN-E is free. Pay $1 only to download the finished PDF, then re-download it free for 24 hours.',
   path: '/pricing',
   keywords: ['tax form generator pricing', 'w9 generator price', 'pay per download tax form'],
 });
@@ -50,16 +50,31 @@ const billingFaq = [
 ];
 
 export default function PricingPage() {
+  // A bare Offer has no itemOffered or seller, which structured-data validators
+  // flag as incomplete. Wrapping it in the Service that is actually sold keeps
+  // price, provider and deliverable in one node.
   const offerJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Offer',
+    '@type': 'Service',
     name: `${siteConfig.name} — pay per download`,
     description:
       'Fill official IRS tax forms for free and pay $1 to download the completed PDF.',
-    price: downloadOffer.price,
-    priceCurrency: downloadOffer.currency,
+    serviceType: 'Online tax form filling and PDF download',
     url: `${siteConfig.url}/pricing`,
-    availability: 'https://schema.org/InStock',
+    provider: { '@id': `${siteConfig.url}/#organization` },
+    offers: {
+      '@type': 'Offer',
+      price: downloadOffer.price.toFixed(2),
+      priceCurrency: downloadOffer.currency,
+      availability: 'https://schema.org/InStock',
+      url: `${siteConfig.url}/pricing`,
+      itemOffered: {
+        '@type': 'Service',
+        name: `${siteConfig.name} — completed tax form PDF`,
+        description:
+          'The official IRS PDF filled with your answers, signed on screen, flattened and ready to print.',
+      },
+    },
   };
   const faqJsonLd = {
     '@context': 'https://schema.org',

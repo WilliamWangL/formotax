@@ -4,7 +4,7 @@ import type { FormDefinition } from '@tax/shared-types';
 import { listForms, fillPath } from '@tax/tax-form-engine';
 import { ButtonLink } from '@/components/ui/button';
 import { Badge } from '@/components/ui/card';
-import { siteConfig } from '@/lib/site';
+import { downloadOffer, siteConfig } from '@/lib/site';
 
 /**
  * SEO landing page used both by /tax-forms/[slug] and by the keyword routes
@@ -30,7 +30,16 @@ export function FormLanding({ form }: { form: FormDefinition }) {
     operatingSystem: 'Any modern browser',
     url: `${siteConfig.url}${form.seo.landingPath}`,
     description: form.seo.description,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    // Filling is free but the download costs $1, so a flat price of 0 would
+    // contradict the pricing page. The range states both ends honestly.
+    offers: {
+      '@type': 'AggregateOffer',
+      lowPrice: '0',
+      highPrice: downloadOffer.price.toFixed(2),
+      priceCurrency: downloadOffer.currency,
+      offerCount: 2,
+    },
+    publisher: { '@id': `${siteConfig.url}/#organization` },
     featureList: [
       'Fill official IRS PDF fields',
       'Handwritten signature on screen',
@@ -62,7 +71,8 @@ export function FormLanding({ form }: { form: FormDefinition }) {
     inLanguage: 'en-US',
     dateModified: form.lastReviewed,
     primaryImageOfPage: `${siteConfig.url}${siteConfig.ogImage}`,
-    isPartOf: { '@type': 'WebSite', name: siteConfig.name, url: siteConfig.url },
+    isPartOf: { '@id': `${siteConfig.url}/#website` },
+    publisher: { '@id': `${siteConfig.url}/#organization` },
     about: {
       '@type': 'WebApplication',
       name: `${form.shortTitle} filler`,
