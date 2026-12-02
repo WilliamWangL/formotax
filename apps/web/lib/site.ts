@@ -9,7 +9,7 @@ export const siteConfig = {
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://formotax.ecommica.com',
   apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1',
   locale: 'en-US',
-  email: 'support@formotax.com',
+  email: 'albert.wang682@gmail.com',
   supportHours: 'Monday to Friday, 9:00–18:00 (US Eastern)',
   /** Shared 1200x630 social card, also used by structured data. */
   ogImage: '/og/formotax.png',
