@@ -7,6 +7,7 @@ import { Download, FileText, LayoutDashboard, Loader2, LogOut, WifiOff } from 'l
 import { cn } from '@tax/ui';
 import type { PublicUser } from '@tax/shared-types';
 import { ApiRequestError, fetchMe, logout, readTokens, writeTokens } from '@/lib/api';
+import { onAuthEvent } from '@/lib/auth-session';
 import { SessionProvider, type SessionState } from '@/features/dashboard/session';
 
 const navItems = [
@@ -48,6 +49,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [router]);
+
+  // A sign-out in another tab clears the shared token pair. Without this the
+  // dashboard kept rendering a session that no longer existed until the next
+  // request happened to come back 401.
+  useEffect(
+    () =>
+      onAuthEvent((type) => {
+        if (type !== 'signout') return;
+        setUser(null);
+        router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      }),
+    [pathname, router],
+  );
 
   const session = useMemo<SessionState>(() => ({ user, ready, apiReachable }), [user, ready, apiReachable]);
 

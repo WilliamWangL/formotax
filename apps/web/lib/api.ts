@@ -11,14 +11,16 @@ import type {
   UserTaxFormDto,
 } from '@tax/shared-types';
 import { siteConfig } from '@/lib/site';
-
-const TOKEN_KEY = 'taxform:tokens';
+import { TOKEN_KEY, emitAuthEvent } from '@/lib/auth-session';
 
 /** Refresh this long before the access token expires so a request never races it. */
 const REFRESH_MARGIN_MS = 60_000;
 
 /** Endpoints that must not trigger a refresh: they either create or rotate sessions. */
 const NO_REFRESH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh'];
+
+/** Web Locks name that serialises refresh-token rotation across tabs. */
+const REFRESH_LOCK = 'taxform:refresh';
 
 export interface StoredTokens {
   accessToken: string;
@@ -64,21 +66,43 @@ function storeTokens(tokens: AuthTokens): StoredTokens {
  */
 let refreshInFlight: Promise<StoredTokens | null> | null = null;
 
+/**
+ * Runs the rotation under a cross-tab lock. Rotation revokes the presented
+ * refresh token immediately, so two tabs refreshing at the same moment would
+ * both send the same one and the loser would be signed out with a 401. With
+ * the lock the tabs queue up instead, and the ones behind the winner reuse the
+ * pair it stored. Falls back to running inline where Web Locks is missing.
+ */
+async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  if (!locks?.request) return task();
+  return (await locks.request(REFRESH_LOCK, () => task())) as T;
+}
+
 function refreshSession(): Promise<StoredTokens | null> {
   if (refreshInFlight) return refreshInFlight;
-  const current = readTokens();
-  if (!current?.refreshToken) return Promise.resolve(null);
+  const before = readTokens();
+  if (!before?.refreshToken) return Promise.resolve(null);
 
   refreshInFlight = (async () => {
     try {
-      const response = await fetch(`${siteConfig.apiUrl}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: current.refreshToken }),
+      return await withRefreshLock(async () => {
+        // The tab ahead of us may have rotated the pair while we waited.
+        const current = readTokens();
+        if (!current?.refreshToken) return null;
+        if (current.refreshToken !== before.refreshToken) return current;
+
+        const response = await fetch(`${siteConfig.apiUrl}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken: current.refreshToken }),
+        });
+        if (!response.ok) return null;
+        const result = (await response.json()) as AuthResponse;
+        const stored = storeTokens(result.tokens);
+        emitAuthEvent('refreshed');
+        return stored;
       });
-      if (!response.ok) return null;
-      const result = (await response.json()) as AuthResponse;
-      return storeTokens(result.tokens);
     } catch {
       return null;
     } finally {
@@ -136,7 +160,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (!response.ok) {
     // Nothing left to refresh: drop the dead pair so the next click sends the
     // visitor to sign in instead of repeating a 401 forever.
-    if (mayRefresh && response.status === 401) writeTokens(null);
+    if (mayRefresh && response.status === 401) {
+      writeTokens(null);
+      emitAuthEvent('signout');
+    }
 
     let message = `Request failed with status ${response.status}.`;
     try {
@@ -163,6 +190,7 @@ export async function registerAccount(input: {
     body: JSON.stringify(input),
   });
   storeTokens(result.tokens);
+  emitAuthEvent('signin');
   return result;
 }
 
@@ -172,6 +200,7 @@ export async function login(input: { email: string; password: string }): Promise
     body: JSON.stringify(input),
   });
   storeTokens(result.tokens);
+  emitAuthEvent('signin');
   return result;
 }
 
@@ -182,6 +211,7 @@ export async function logout(): Promise<void> {
     /* the local token is cleared regardless */
   }
   writeTokens(null);
+  emitAuthEvent('signout');
 }
 
 export async function fetchMe(): Promise<PublicUser> {
