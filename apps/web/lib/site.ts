@@ -16,6 +16,11 @@ export const siteConfig = {
   ogImageWidth: 1200,
   ogImageHeight: 630,
   twitterHandle: '@formotax',
+  /** Google Tag Manager container. GA4 loads directly via gtag.js below, so
+      keep GA4 tags out of the GTM container to avoid double counting. */
+  gtmId: 'GTM-PGNRVB9F',
+  /** GA4 measurement ID, loaded directly via gtag.js. */
+  gaMeasurementId: 'G-KRN54T16W1',
   social: {
     x: 'https://x.com/formotax',
     linkedin: 'https://www.linkedin.com/company/formotax',
